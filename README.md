@@ -39,18 +39,22 @@ The project is currently in active development.
 
 - **Authentication**: Users can securely Sign Up and Log In.
 - **Onboarding**: The app collects and saves user details (Height, Weight, Experience Level, Goals).
+- **Profile Management**: View and edit profile information (weight, height, age, gender, goal, experience).
 - **Exercise Database**:
   - "System" exercises are visible to everyone.
   - Users can create their own "Custom" exercises (visible only to them).
 - **Workout Structure**:
   - Create a new workout session.
   - Select exercises and add them to the active session list.
+  - Rename workouts.
+- **Set Logging**: ✨ **NEW!** Input specific weights and reps for each exercise.
+- **Exercise History**: ✨ **NEW!** View past performance for each exercise.
 
 ### 🚧 Currently Building (Next Steps)
 
-- **Set Logging**: Implementing the logic to input specific weights and reps for each exercise.
 - **Timer**: Adding a duration tracker for the workout.
-- **History View**: Displaying past workouts to solve the "memory" problem.
+- **Full History View**: Displaying all past workouts with detailed statistics.
+- **AI Coach Integration**: Safety-focused training assistant.
 
 ## 6. 🧠 What I Learned So Far
 
@@ -60,6 +64,7 @@ Building this project is teaching me that coding is about more than just writing
 - I learned the difference between "creating" a document and "updating" one.
 - I learned how to filter data so users only see what they are supposed to see.
 - I learned about Clean Architecture and separating concerns (domain, data, presentation layers).
+- I learned about state management with Provider pattern.
 
 ## 7. 🗺️ Future Roadmap & Vision
 
@@ -100,6 +105,13 @@ lib/
 │   ├── auth/                # Authentication (login, signup, onboarding)
 │   ├── dashboard/           # Home screen
 │   └── workout/             # Exercise library & workout tracking
+│       ├── widgets/
+│       │   ├── set_entry_widget.dart       # Log weight/reps
+│       │   ├── exercise_history_widget.dart # View exercise history
+│       │   └── rename_workout_widget.dart   # Rename workouts
+│       └── screens/
+│           ├── profile_screen.dart          # View profile
+│           └── edit_profile_screen.dart     # Edit profile
 └── main.dart
 ```
 

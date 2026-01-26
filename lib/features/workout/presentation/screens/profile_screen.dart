@@ -4,46 +4,12 @@ import 'package:provider/provider.dart';
 import 'package:fitness_tracker/core/theme/app_theme.dart';
 import 'package:fitness_tracker/features/auth/presentation/providers/auth_provider.dart';
 import 'package:fitness_tracker/features/auth/presentation/screens/authentication_screen.dart';
+import 'package:fitness_tracker/features/workout/presentation/screens/edit_profile_screen.dart';
 
-/// Profile Screen - View and edit profile
+/// Profile Screen - Displays user profile information
 /// Translated from FlutterFlow's Profile.dart
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
-
-  @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
-}
-
-class _ProfileScreenState extends State<ProfileScreen> {
-  Map<String, dynamic>? _profileData;
-  bool _isLoading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadProfile();
-  }
-
-  Future<void> _loadProfile() async {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final user = authProvider.currentUser;
-    
-    if (user == null) return;
-
-    try {
-      final doc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.id)
-          .get();
-      
-      setState(() {
-        _profileData = doc.data();
-        _isLoading = false;
-      });
-    } catch (e) {
-      setState(() => _isLoading = false);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,87 +21,117 @@ class _ProfileScreenState extends State<ProfileScreen> {
         backgroundColor: AppTheme.primaryColor,
         title: const Text('Profile', style: TextStyle(color: Colors.white)),
         iconTheme: const IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () async {
-              await authProvider.signOut();
-              if (context.mounted) {
-                Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(builder: (_) => const AuthenticationScreen()),
-                  (route) => false,
-                );
-              }
-            },
-          ),
-        ],
       ),
-      body: _isLoading
+      body: user == null
           ? const Center(child: CircularProgressIndicator())
-          : SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Profile avatar
-                    Center(
-                      child: CircleAvatar(
-                        radius: 50,
-                        backgroundColor: AppTheme.primaryColor,
-                        child: Text(
-                          (user?.email ?? 'U')[0].toUpperCase(),
-                          style: const TextStyle(
-                            fontSize: 40,
-                            color: Colors.white,
+          : StreamBuilder<DocumentSnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('users')
+                  .doc(user.id)
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                final data = snapshot.data?.data() as Map<String, dynamic>? ?? {};
+
+                return SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Profile info cards
+                        _buildInfoCard('Weight (kg)', _formatNumber(data['weight'])),
+                        _buildInfoCard('Height (cm)', _formatNumber(data['height'])),
+                        _buildInfoCard('Age', data['age']?.toString()),
+                        _buildInfoCard('Gender', data['gender']),
+                        _buildInfoCard('Goal', data['goal']),
+                        _buildInfoCard('Experience level', data['experienceLevel']),
+                        
+                        const SizedBox(height: 24),
+                        
+                        // Edit Profile button
+                        Center(
+                          child: SizedBox(
+                            width: MediaQuery.of(context).size.width * 0.5,
+                            child: ElevatedButton.icon(
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const EditProfileScreen(),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.edit),
+                              label: const Text('Edit Profile'),
+                            ),
                           ),
                         ),
-                      ),
+                        
+                        const SizedBox(height: 12),
+                        
+                        // Log out button
+                        ElevatedButton(
+                          onPressed: () async {
+                            await authProvider.signOut();
+                            if (context.mounted) {
+                              Navigator.of(context).pushAndRemoveUntil(
+                                MaterialPageRoute(
+                                  builder: (_) => const AuthenticationScreen(),
+                                ),
+                                (route) => false,
+                              );
+                            }
+                          },
+                          child: const Text('Log out'),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 16),
-                    
-                    // Email
-                    Center(
-                      child: Text(
-                        user?.email ?? '',
-                        style: AppTheme.bodyLarge,
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    
-                    Text('Profile Details', style: AppTheme.headingSmall),
-                    const SizedBox(height: 16),
-                    
-                    // Profile info cards
-                    _buildInfoCard('Gender', _profileData?['gender']),
-                    _buildInfoCard('Age', _profileData?['age']?.toString()),
-                    _buildInfoCard('Height', _profileData?['height'] != null 
-                        ? '${_profileData!['height']} cm' 
-                        : null),
-                    _buildInfoCard('Weight', _profileData?['weight'] != null 
-                        ? '${_profileData!['weight']} kg' 
-                        : null),
-                    _buildInfoCard('Goal', _profileData?['goal']),
-                    _buildInfoCard('Experience', _profileData?['experienceLevel']),
-                  ],
-                ),
-              ),
+                  ),
+                );
+              },
             ),
     );
   }
 
   Widget _buildInfoCard(String label, String? value) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: ListTile(
-        title: Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
-        trailing: Text(
-          value ?? 'Not set',
-          style: TextStyle(
-            color: value != null ? AppTheme.textPrimary : AppTheme.textSecondary,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        height: 60,
+        decoration: BoxDecoration(
+          color: AppTheme.surfaceColor,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                label,
+                style: AppTheme.bodyMedium.copyWith(fontWeight: FontWeight.bold),
+              ),
+              Text(
+                value ?? 'Not set',
+                style: AppTheme.bodyLarge.copyWith(
+                  color: value != null ? AppTheme.textPrimary : AppTheme.textSecondary,
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
+  }
+
+  String? _formatNumber(dynamic value) {
+    if (value == null) return null;
+    if (value is num) {
+      return value.toStringAsFixed(value.truncateToDouble() == value ? 0 : 1);
+    }
+    return value.toString();
   }
 }
